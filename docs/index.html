@@ -57,6 +57,10 @@ h3 { font-size: 15px; margin: 16px 0 8px; }
 .note { padding: 10px 12px; border-radius: 8px; border-left: 4px solid var(--accent); background: var(--accent-soft); margin: 12px 0; }
 .note.warn { border-color: var(--warn); background: var(--warn-soft); }
 .note.ok { border-color: var(--ok); background: var(--ok-soft); }
+.notes { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 10px 0 14px; font-size: 14px; }
+.notes summary { cursor: pointer; font-weight: 600; }
+.notes p { margin: 8px 0; }
+.notes pre { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin: 8px 0; overflow-x: auto; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 label.f { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
 textarea, input[type=text], input[type=number], input[type=password], input[type=date], select {
   width: 100%; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; }
@@ -107,7 +111,7 @@ button.btn.danger { color: #cf222e; }
   <div class="wrap">
     <div class="top">
       <div class="brand"><span class="logo">Go</span> Мой план</div>
-      <div style="display:flex;align-items:center;gap:14px"><a href="sql-test.html" style="color:var(--accent-strong);text-decoration:none;font-size:14px;font-weight:600">Тест SQL →</a><div class="sync" id="syncStatus"></div></div>
+      <div style="display:flex;align-items:center;gap:14px"><a href="practice.html" style="color:var(--accent-strong);text-decoration:none;font-size:14px;font-weight:600">Тренажёр</a><a href="sql-test.html" style="color:var(--accent-strong);text-decoration:none;font-size:14px;font-weight:600">Тест SQL →</a><div class="sync" id="syncStatus"></div></div>
     </div>
     <nav id="tabs">
       <button data-tab="today" class="active">Сегодня</button>
@@ -402,11 +406,18 @@ function quizHtml(i) {
   return h;
 }
 
+function notesHtml(l) {
+  if (!l.notes || !l.notes.length) return '';
+  return '<details class="notes" open><summary>📒 Шпаргалка к уроку</summary>' + l.notes.map(function (n) {
+    return n[0] === 'code' ? '<pre>' + esc(n[1]) + '</pre>' : '<p>' + esc(n[1]) + '</p>';
+  }).join('') + '</details>';
+}
 function lessonCard(i) {
   var l = LESSONS[i], st = lessonState(l), t = st.tasks || {}, c = lessonCounts(l);
   var h = '<div class="card"><div class="small muted">Урок ' + (i + 1) + ' из ' + LESSONS.length + ' · примерно ' + fmtMin(lessonMinutes(l)) +
     (st.done ? ' · пройден ' + human(st.done) : '') + '</div>' +
     '<h2 style="margin-top:4px">' + esc(l.title) + '</h2><p class="small">' + esc(l.why) + '</p>' +
+    notesHtml(l) +
     bar(c.done / c.total) + '<p class="small muted">' + c.done + ' из ' + c.total + ' пунктов · 🏢 на работе · 🏠 дома · 📍 где угодно</p>';
   l.tasks.forEach(function (task, j) {
     var on = t[j], id = 'lt' + i + '_' + j, p = PLACES[task[0]] || PLACES.a;

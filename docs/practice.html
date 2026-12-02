@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тренажёр SQL</title>
+<meta name="description" content="Тренажёр SQL: короткие задачи с мгновенной проверкой на учебной базе">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2300ADD8'/%3E%3Ctext x='16' y='21' font-family='Arial' font-weight='bold' font-size='11' fill='white' text-anchor='middle'%3ESQL%3C/text%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #f6f8fa; --card: #ffffff; --text: #1f2328; --muted: #656d76; --line: #d8dee4;
+  --accent: #00add8; --accent-strong: #007d9c; --accent-soft: #e3f6fb;
+  --ok: #1a7f37; --ok-soft: #dafbe1; --bad: #cf222e; --bad-soft: #ffebe9; --warn: #9a6700; --warn-soft: #fff8c5;
+  --code: #f0f3f6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117; --card: #161b22; --text: #e6edf3; --muted: #8d96a0; --line: #30363d;
+    --accent: #2bc4ea; --accent-strong: #5fd6f2; --accent-soft: #0f2c36;
+    --ok: #3fb950; --ok-soft: #12261b; --bad: #f85149; --bad-soft: #2d1516; --warn: #d29922; --warn-soft: #2b2312;
+    --code: #0d1117;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+header { background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 0 16px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; }
+.brand { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+.brand .logo { background: var(--accent); color: #fff; border-radius: 6px; padding: 1px 7px; font-size: 13px; }
+.top a { color: var(--accent-strong); text-decoration: none; font-size: 14px; }
+.progress { font-size: 13px; color: var(--muted); padding-bottom: 8px; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.bar i { display: block; height: 100%; background: var(--accent); }
+main { padding: 20px 0 80px; }
+h1 { font-size: 22px; margin: 0 0 8px; }
+h2 { font-size: 18px; margin: 28px 0 12px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+.qhead { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.qtext { font-weight: 600; white-space: pre-wrap; margin-bottom: 10px; }
+.hint { font-size: 13px; color: var(--muted); margin: -4px 0 10px; }
+code, pre, textarea.sql, .blankcode { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; }
+.opt { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.opt:hover { background: var(--bg); }
+.opt input { margin-top: 4px; accent-color: var(--accent); flex: none; }
+.opt span { white-space: pre-wrap; }
+input[type=text], textarea { width: 100%; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+textarea.sql { min-height: 110px; resize: vertical; tab-size: 2; }
+textarea.open { min-height: 90px; resize: vertical; }
+input.value { max-width: 220px; }
+.blankcode { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; white-space: pre-wrap; line-height: 2.1; overflow-x: auto; }
+.blankcode input { font: inherit; color: var(--text); background: var(--card); border: 1px dashed var(--accent); border-radius: 4px; padding: 1px 5px; min-width: 70px; }
+.conf { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+.conf span { font-size: 12px; color: var(--muted); margin-right: 2px; }
+.conf label { font-size: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 2px 10px; cursor: pointer; }
+.conf input { display: none; }
+.conf input:checked + b { color: var(--accent-strong); }
+.conf label.on { border-color: var(--accent); background: var(--accent-soft); }
+.btn { font: inherit; font-weight: 600; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 6px; padding: 7px 14px; cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.small { padding: 4px 10px; font-size: 13px; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.out { margin-top: 10px; font-size: 13px; overflow-x: auto; }
+.out .err { color: var(--bad); background: var(--bad-soft); border-radius: 6px; padding: 8px 10px; white-space: pre-wrap; }
+.out .okmsg { color: var(--ok); }
+table.res { border-collapse: collapse; font-size: 13px; margin-top: 4px; }
+table.res th, table.res td { border: 1px solid var(--line); padding: 3px 8px; text-align: left; white-space: nowrap; }
+table.res th { background: var(--bg); }
+table.res td.null { color: var(--muted); font-style: italic; }
+details.data { margin-bottom: 14px; }
+details.data summary { cursor: pointer; font-weight: 600; }
+.tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; margin-top: 12px; }
+.tables h3 { font-size: 14px; margin: 0 0 4px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.note { padding: 10px 12px; border-radius: 8px; border-left: 4px solid var(--accent); background: var(--accent-soft); margin: 12px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-soft); }
+.note.bad { border-color: var(--bad); background: var(--bad-soft); }
+.note.ok { border-color: var(--ok); background: var(--ok-soft); }
+.score { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.topicrow { display: grid; grid-template-columns: 1fr 70px 140px; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.topicrow:first-child { border-top: 0; }
+.topicrow .bar { margin: 0; height: 8px; }
+.topicrow.weak .bar i { background: var(--bad); }
+.ritem { border-top: 1px solid var(--line); padding: 10px 0; }
+.ritem:first-child { border-top: 0; }
+.ritem .t { font-weight: 600; white-space: pre-wrap; }
+.ritem pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; white-space: pre-wrap; margin: 6px 0; }
+.ritem .m { font-size: 13px; color: var(--muted); }
+.mdbox { width: 100%; min-height: 220px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+.hidden { display: none; }
+.sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.sets a { display: block; text-decoration: none; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.sets a:hover { border-color: var(--accent); }
+.sets a.done { border-color: var(--ok); }
+.sets b { color: var(--accent-strong); margin-right: 6px; }
+.task.solved { border-color: var(--ok); }
+.task .qtext .ok { color: var(--ok); }
+.verdict { margin-top: 10px; font-size: 14px; padding: 8px 10px; border-radius: 6px; }
+.verdict.ok { color: var(--ok); background: var(--ok-soft); }
+.verdict.bad { color: var(--bad); background: var(--bad-soft); }
+pre.sol { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; white-space: pre-wrap; margin: 8px 0 0; }
+.tlist { margin: 6px 0 0; padding-left: 20px; font-size: 13px; }
+.nav { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand"><span class="logo">SQL</span> Тренажёр</div>
+      <a href="./">← мой план</a>
+    </div>
+    <div class="progress" id="progress"></div>
+  </div>
+</header>
+<main class="wrap" id="app"><p class="muted">Загружаю учебную базу данных…</p></main>
+<script src="sql-test-data.js"></script>
+<script src="practice-data.js"></script>
+<script src="vendor/sql-wasm.js"></script>
+<script src="sql-engine.js"></script>
+<script>
+(function () {
+'use strict';
+var E = window.SqlEngine, esc = E.esc, P = window.PRACTICE, KEY = 'sqlPractice.v1';
+var st; try { st = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { st = {}; }
+if (!st.code) st.code = {}; if (!st.solved) st.solved = {};
+function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+function $(s) { return document.querySelector(s); }
+function tid(set, i) { return set.id + '_' + (i + 1); }
+function findSet(id) { for (var i = 0; i < P.length; i++) if (P[i].id === id) return P[i]; return null; }
+function solvedCount(set) { var n = 0; set.tasks.forEach(function (t, i) { if (st.solved[tid(set, i)]) n++; }); return n; }
+function modeHint(t) {
+  if (t.mode === 'state') return 'Пишите INSERT / UPDATE / DELETE / ALTER / CREATE. Проверяются данные после выполнения.';
+  if (t.mode === 'tests') return 'Пишите CREATE TABLE. Проверка попробует вставить правильные и неправильные строки.';
+  return t.cols ? 'Ожидаемые колонки: ' + t.cols + '. Порядок строк ' + (t.ordered ? '<b>важен</b>.' : 'не важен.') : '';
+}
+function dataHtml() {
+  var db = E.fresh(), h = '<details class="data card"><summary>Учебная база «Магазин»: таблицы и данные</summary><div class="tables">';
+  ['customers', 'products', 'orders', 'order_items'].forEach(function (t) {
+    h += '<div><h3>' + t + '</h3>' + E.tableHtml(E.lastResult(db.exec('SELECT * FROM ' + t))) + '</div>';
+  });
+  db.close();
+  return h + '</div><p class="small muted">order_items.price — цена товара на момент покупки. Даты — текст YYYY-MM-DD.</p></details>';
+}
+function renderList() {
+  var total = 0, done = 0;
+  var h = '<h1>Тренажёр SQL</h1><p class="muted">Наборы коротких задач к урокам-ремонтам. Каждый запрос выполняется на настоящей базе прямо в браузере и сразу проверяется. База сбрасывается при каждом запуске — сломать ничего нельзя.</p><div class="sets">';
+  P.forEach(function (s) {
+    var n = solvedCount(s); total += s.tasks.length; done += n;
+    h += '<a href="#' + s.id + '" class="' + (n === s.tasks.length ? 'done' : '') + '"><b>' + s.id + '</b>' + esc(s.title) +
+      '<div class="small muted">' + (n === s.tasks.length ? '✅ ' : '') + n + ' / ' + s.tasks.length + ' решено</div></a>';
+  });
+  $('#app').innerHTML = h + '</div>';
+  $('#progress').textContent = 'Всего решено: ' + done + ' из ' + total;
+  document.title = 'Тренажёр SQL';
+}
+function renderSet(set) {
+  var idx = P.indexOf(set);
+  var h = '<p class="small"><a href="#">← все наборы</a></p><h1>' + set.id + '. ' + esc(set.title) + '</h1>' +
+    '<p class="muted small">Сначала попробуйте сами. «Показать ожидаемый результат» — подсказка без спойлера, «Показать решение» — крайний случай: после него перепишите решение в тетрадь и наберите его заново сами.</p>' + dataHtml();
+  set.tasks.forEach(function (t, i) {
+    var id = tid(set, i), code = st.code[id] !== undefined ? st.code[id] : (t.start || '');
+    h += '<div class="card task' + (st.solved[id] ? ' solved' : '') + '" id="card_' + id + '">' +
+      '<div class="qhead"><span>Задача ' + (i + 1) + ' из ' + set.tasks.length + (t.start ? ' · исправьте запрос' : '') + '</span><span id="mark_' + id + '">' + (st.solved[id] ? '✅ решено' : '') + '</span></div>' +
+      '<div class="qtext">' + esc(t.q) + '</div><div class="hint">' + modeHint(t) + '</div>' +
+      '<textarea class="sql" data-code="' + id + '" spellcheck="false" placeholder="Ваш SQL-запрос">' + esc(code) + '</textarea>' +
+      '<div class="btns"><button class="btn small" data-act="run" data-id="' + id + '">▶ Выполнить</button>' +
+      '<button class="btn small primary" data-act="check" data-id="' + id + '">Проверить</button>' +
+      '<button class="btn small" data-act="expect" data-id="' + id + '">Ожидаемый результат</button>' +
+      '<button class="btn small" data-act="solution" data-id="' + id + '">Решение</button>' +
+      (t.start ? '<button class="btn small" data-act="reset" data-id="' + id + '">↺ Вернуть исходный</button>' : '') + '</div>' +
+      '<div id="verdict_' + id + '"></div><div class="out" id="out_' + id + '"></div></div>';
+  });
+  h += '<div class="nav">' + (idx > 0 ? '<a class="btn" href="#' + P[idx - 1].id + '">← ' + P[idx - 1].id + '</a>' : '<span></span>') +
+    (idx < P.length - 1 ? '<a class="btn" href="#' + P[idx + 1].id + '">' + P[idx + 1].id + ' →</a>' : '<a class="btn" href="./">К плану →</a>') + '</div>';
+  $('#app').innerHTML = h;
+  updateProgress(set);
+  document.title = set.id + ' — тренажёр SQL';
+  window.scrollTo(0, 0);
+}
+function updateProgress(set) {
+  var n = solvedCount(set);
+  $('#progress').innerHTML = set.id + ': решено ' + n + ' из ' + set.tasks.length +
+    (n === set.tasks.length ? ' — набор пройден! Вернитесь в план и отметьте задание.' : '') +
+    '<div class="bar"><i style="width:' + Math.round(n / set.tasks.length * 100) + '%"></i></div>';
+}
+function task(id) { var p = id.split('_'), s = findSet(p[0]); return { set: s, t: s.tasks[+p[1] - 1] }; }
+function expectedHtml(t) {
+  if (t.mode === 'tests') return '<div class="small">Ваша таблица должна выдержать проверки:</div><ul class="tlist">' +
+    t.tests.map(function (x) { return '<li>' + esc(x.d) + '</li>'; }).join('') + '</ul>';
+  var db = E.fresh();
+  try {
+    var res = E.lastResult(db.exec(t.ref));
+    if (t.mode === 'state') return E.tableHtml(E.lastResult(db.exec(t.check)), 'Так должны выглядеть данные после правильного запроса:');
+    return E.tableHtml(res, 'Ожидаемый результат:');
+  } finally { db.close(); }
+}
+function runHtml(t, sql) {
+  if (!sql.trim()) return '<div class="err">Сначала напишите запрос.</div>';
+  if (t.mode === 'tests') {
+    var db = E.fresh();
+    try { db.exec('PRAGMA foreign_keys = ON;'); db.exec(sql); return '<div class="okmsg">Выполнено без ошибок. Теперь нажмите «Проверить».</div>'; }
+    catch (e) { return '<div class="err">Ошибка: ' + esc(e.message) + '</div>'; }
+    finally { db.close(); }
+  }
+  return E.tryRun(t, sql);
+}
+document.addEventListener('input', function (e) {
+  var id = e.target.getAttribute && e.target.getAttribute('data-code');
+  if (id) { st.code[id] = e.target.value; save(); }
+});
+document.addEventListener('keydown', function (e) {
+  // Ctrl/Cmd + Enter checks the answer
+  var id = e.target.getAttribute && e.target.getAttribute('data-code');
+  if (id && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); act('check', id); }
+});
+document.addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('[data-act]') : null;
+  if (b) act(b.getAttribute('data-act'), b.getAttribute('data-id'));
+});
+function act(a, id) {
+  var x = task(id), t = x.t, ta = document.querySelector('[data-code="' + id + '"]'), sql = ta.value, out = $('#out_' + id), v = $('#verdict_' + id);
+  if (a === 'run') out.innerHTML = runHtml(t, sql);
+  else if (a === 'expect') out.innerHTML = expectedHtml(t);
+  else if (a === 'solution') out.innerHTML = '<div class="small muted">Одно из верных решений (бывают и другие):</div><pre class="sol">' + esc(t.ref) + ';</pre>';
+  else if (a === 'reset') { ta.value = t.start; st.code[id] = t.start; save(); out.innerHTML = ''; v.innerHTML = ''; }
+  else if (a === 'check') {
+    var r = E.runWrite(t, sql);
+    v.innerHTML = '<div class="verdict ' + (r.ok ? 'ok' : 'bad') + '">' + (r.ok ? '✅ Верно! ' : '❌ Пока нет. ') + esc(r.msg) + '</div>';
+    if (!r.error && sql.trim() && t.mode !== 'tests') out.innerHTML = E.tryRun(t, sql);
+    if (r.ok && !st.solved[id]) {
+      st.solved[id] = new Date().toISOString().slice(0, 10); save();
+      $('#card_' + id).className += ' solved'; $('#mark_' + id).textContent = '✅ решено';
+      updateProgress(x.set);
+    }
+  }
+}
+function route() {
+  var id = location.hash.replace('#', ''), set = id && findSet(id);
+  if (set) renderSet(set); else renderList();
+}
+window.addEventListener('hashchange', route);
+E.init(window.SQL_TEST.schema).then(route).catch(function (err) {
+  $('#app').innerHTML = '<div class="note bad">Не удалось запустить учебную базу (' + esc(err && err.message) + '). Откройте тренажёр на Mac в Safari или Chrome.</div>';
+});
+window.__practice = { P: P, runWrite: E.runWrite };
+})();
+</script>
+</body>
+</html>
