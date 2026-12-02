@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тест по SQL</title>
+<meta name="description" content="Итоговый тест по SQL: вопросы, дописывание и написание запросов с проверкой на настоящей базе">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2300ADD8'/%3E%3Ctext x='16' y='21' font-family='Arial' font-weight='bold' font-size='11' fill='white' text-anchor='middle'%3ESQL%3C/text%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #f6f8fa; --card: #ffffff; --text: #1f2328; --muted: #656d76; --line: #d8dee4;
+  --accent: #00add8; --accent-strong: #007d9c; --accent-soft: #e3f6fb;
+  --ok: #1a7f37; --ok-soft: #dafbe1; --bad: #cf222e; --bad-soft: #ffebe9; --warn: #9a6700; --warn-soft: #fff8c5;
+  --code: #f0f3f6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117; --card: #161b22; --text: #e6edf3; --muted: #8d96a0; --line: #30363d;
+    --accent: #2bc4ea; --accent-strong: #5fd6f2; --accent-soft: #0f2c36;
+    --ok: #3fb950; --ok-soft: #12261b; --bad: #f85149; --bad-soft: #2d1516; --warn: #d29922; --warn-soft: #2b2312;
+    --code: #0d1117;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+header { background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 0 16px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; }
+.brand { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+.brand .logo { background: var(--accent); color: #fff; border-radius: 6px; padding: 1px 7px; font-size: 13px; }
+.top a { color: var(--accent-strong); text-decoration: none; font-size: 14px; }
+.progress { font-size: 13px; color: var(--muted); padding-bottom: 8px; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.bar i { display: block; height: 100%; background: var(--accent); }
+main { padding: 20px 0 80px; }
+h1 { font-size: 22px; margin: 0 0 8px; }
+h2 { font-size: 18px; margin: 28px 0 12px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+.qhead { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.qtext { font-weight: 600; white-space: pre-wrap; margin-bottom: 10px; }
+.hint { font-size: 13px; color: var(--muted); margin: -4px 0 10px; }
+code, pre, textarea.sql, .blankcode { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; }
+.opt { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.opt:hover { background: var(--bg); }
+.opt input { margin-top: 4px; accent-color: var(--accent); flex: none; }
+.opt span { white-space: pre-wrap; }
+input[type=text], textarea { width: 100%; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+textarea.sql { min-height: 110px; resize: vertical; tab-size: 2; }
+textarea.open { min-height: 90px; resize: vertical; }
+input.value { max-width: 220px; }
+.blankcode { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; white-space: pre-wrap; line-height: 2.1; overflow-x: auto; }
+.blankcode input { font: inherit; color: var(--text); background: var(--card); border: 1px dashed var(--accent); border-radius: 4px; padding: 1px 5px; min-width: 70px; }
+.conf { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+.conf span { font-size: 12px; color: var(--muted); margin-right: 2px; }
+.conf label { font-size: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 2px 10px; cursor: pointer; }
+.conf input { display: none; }
+.conf input:checked + b { color: var(--accent-strong); }
+.conf label.on { border-color: var(--accent); background: var(--accent-soft); }
+.btn { font: inherit; font-weight: 600; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 6px; padding: 7px 14px; cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.small { padding: 4px 10px; font-size: 13px; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.out { margin-top: 10px; font-size: 13px; overflow-x: auto; }
+.out .err { color: var(--bad); background: var(--bad-soft); border-radius: 6px; padding: 8px 10px; white-space: pre-wrap; }
+.out .okmsg { color: var(--ok); }
+table.res { border-collapse: collapse; font-size: 13px; margin-top: 4px; }
+table.res th, table.res td { border: 1px solid var(--line); padding: 3px 8px; text-align: left; white-space: nowrap; }
+table.res th { background: var(--bg); }
+table.res td.null { color: var(--muted); font-style: italic; }
+details.data { margin-bottom: 14px; }
+details.data summary { cursor: pointer; font-weight: 600; }
+.tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; margin-top: 12px; }
+.tables h3 { font-size: 14px; margin: 0 0 4px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.note { padding: 10px 12px; border-radius: 8px; border-left: 4px solid var(--accent); background: var(--accent-soft); margin: 12px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-soft); }
+.note.bad { border-color: var(--bad); background: var(--bad-soft); }
+.note.ok { border-color: var(--ok); background: var(--ok-soft); }
+.score { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.topicrow { display: grid; grid-template-columns: 1fr 70px 140px; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.topicrow:first-child { border-top: 0; }
+.topicrow .bar { margin: 0; height: 8px; }
+.topicrow.weak .bar i { background: var(--bad); }
+.ritem { border-top: 1px solid var(--line); padding: 10px 0; }
+.ritem:first-child { border-top: 0; }
+.ritem .t { font-weight: 600; white-space: pre-wrap; }
+.ritem pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; white-space: pre-wrap; margin: 6px 0; }
+.ritem .m { font-size: 13px; color: var(--muted); }
+.mdbox { width: 100%; min-height: 220px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+.hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand"><span class="logo">SQL</span> Итоговый тест</div>
+      <a href="./">← мой план</a>
+    </div>
+    <div class="progress" id="progress"></div>
+  </div>
+</header>
+<main class="wrap" id="app"><p class="muted">Загружаю учебную базу данных…</p></main>
+
+<script src="sql-test-data.js"></script>
+<script src="vendor/sql-wasm.js"></script>
+<script>
+(function () {
+'use strict';
+var T = window.SQL_TEST, Q = T.questions;
+var STORE = 'sqlTest.v1';
+var SQL = null, BASE = null;
+var st = load();
+
+function load() {
+  try { var s = JSON.parse(localStorage.getItem(STORE)); if (s && s.answers) return s; } catch (e) {}
+  return { answers: {}, conf: {}, startedAt: 0, result: null };
+}
+function save() { try { localStorage.setItem(STORE, JSON.stringify(st)); } catch (e) {} }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function $(s) { return document.querySelector(s); }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function today() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+
+// ---------------- Database ----------------
+function freshDb() { return new SQL.Database(BASE); }
+function lastResult(res) { return res && res.length ? res[res.length - 1] : null; }
+function norm(v) {
+  if (v === null || v === undefined) return 'NULL';
+  if (typeof v === 'number') return String(Math.round(v * 100) / 100);
+  return String(v).trim();
+}
+function compare(user, ref, ordered) {
+  if (!user) return { ok: false, msg: 'Запрос не вернул таблицу с результатом (нет SELECT?).' };
+  if (user.columns.length !== ref.columns.length)
+    return { ok: false, msg: 'Ожидалось колонок: ' + ref.columns.length + ', у вас: ' + user.columns.length + '.' };
+  var a = user.values.map(function (r) { return JSON.stringify(r.map(norm)); });
+  var b = ref.values.map(function (r) { return JSON.stringify(r.map(norm)); });
+  if (a.length !== b.length) return { ok: false, msg: 'Ожидалось строк: ' + b.length + ', у вас: ' + a.length + '.' };
+  if (!ordered) { a.sort(); b.sort(); }
+  for (var i = 0; i < a.length; i++) if (a[i] !== b[i])
+    return { ok: false, msg: ordered && a.slice().sort().join() === b.slice().sort().join() ? 'Строки верные, но порядок другой.' : 'Строки отличаются от ожидаемых.' };
+  return { ok: true, msg: 'Результат совпал с эталоном.' };
+}
+function runWrite(q, sql) {
+  if (!sql || !sql.trim()) return { ok: false, msg: 'Нет ответа.' };
+  var db, ref;
+  try {
+    if (q.mode === 'select') {
+      db = freshDb(); ref = freshDb();
+      var u; try { u = lastResult(db.exec(sql)); } catch (e) { return { ok: false, msg: 'Ошибка базы: ' + e.message, error: true }; }
+      return compare(u, lastResult(ref.exec(q.ref)), q.ordered);
+    }
+    if (q.mode === 'state') {
+      db = freshDb(); ref = freshDb();
+      try { db.exec(sql); } catch (e) { return { ok: false, msg: 'Ошибка базы: ' + e.message, error: true }; }
+      ref.exec(q.ref);
+      var uc; try { uc = lastResult(db.exec(q.check)); } catch (e) { return { ok: false, msg: 'После вашего запроса проверка не выполнилась: ' + e.message }; }
+      var rc = lastResult(ref.exec(q.check));
+      var r = compare(uc || { columns: rc.columns, values: [] }, rc, false);
+      if (!r.ok) r.msg = 'Данные после выполнения отличаются от ожидаемых. ' + r.msg;
+      else r.msg = 'Данные после выполнения совпали с эталоном.';
+      return r;
+    }
+    if (q.mode === 'tests') {
+      db = freshDb(); db.exec('PRAGMA foreign_keys = ON;');
+      try { db.exec(sql); } catch (e) { return { ok: false, msg: 'Ошибка базы при создании: ' + e.message, error: true }; }
+      var failed = [];
+      q.tests.forEach(function (t) {
+        var passed;
+        if (t.rows !== undefined) {
+          try { var rr = lastResult(db.exec(t.sql)); passed = (rr ? rr.values.length : 0) === t.rows; } catch (e) { passed = false; }
+        } else {
+          var okRun = true; try { db.exec(t.sql); } catch (e) { okRun = false; }
+          passed = okRun === t.ok;
+        }
+        if (!passed) failed.push(t.d);
+      });
+      return failed.length ? { ok: false, msg: 'Не выполнено: ' + failed.join('; ') + '.', failed: failed }
+        : { ok: true, msg: 'Все проверки ограничений пройдены.' };
+    }
+  } finally { if (db) db.close(); if (ref) ref.close(); }
+}
+function tableHtml(res, cap) {
+  if (!res) return '<div class="okmsg">Выполнено без ошибок.</div>';
+  var h = (cap ? '<div class="small muted">' + cap + '</div>' : '') + '<table class="res"><tr>' +
+    res.columns.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr>';
+  res.values.slice(0, 50).forEach(function (r) {
+    h += '<tr>' + r.map(function (v) { return v === null ? '<td class="null">NULL</td>' : '<td>' + esc(v) + '</td>'; }).join('') + '</tr>';
+  });
+  return h + '</table><div class="small muted">Строк: ' + res.values.length + '</div>';
+}
+function tryRun(q, sql) {
+  var db = freshDb();
+  try {
+    if (q.mode === 'tests') db.exec('PRAGMA foreign_keys = ON;');
+    var res = lastResult(db.exec(sql));
+    if (q.mode === 'state') return tableHtml(lastResult(db.exec(q.check)), 'Так выглядят данные после вашего запроса:');
+    if (q.mode === 'tests') return '<div class="okmsg">Выполнено без ошибок. Ограничения проверятся при завершении теста.</div>';
+    return tableHtml(res);
+  } catch (e) { return '<div class="err">Ошибка: ' + esc(e.message) + '</div>'; }
+  finally { db.close(); }
+}
+
+// ---------------- Grading ----------------
+function normCode(s) { return String(s || '').toUpperCase().replace(/;+\s*$/, '').replace(/\s+/g, ' ').trim(); }
+function blanks(q) { var m = q.code.match(/\[\[(.*?)\]\]/g) || []; return m.map(function (x) { return x.slice(2, -2).split('|'); }); }
+function grade(q) {
+  var a = st.answers[q.id];
+  if (q.type === 'open') return { ok: null, msg: '' };
+  if (a === undefined || a === '' || a === null) return { ok: false, msg: 'Нет ответа.', empty: true };
+  if (q.type === 'mc') return { ok: +a === q.c, msg: '' };
+  if (q.type === 'value') return { ok: q.answers.some(function (x) { return normCode(x) === normCode(a); }), msg: '' };
+  if (q.type === 'fill') {
+    var bl = blanks(q), wrong = [];
+    bl.forEach(function (alts, i) {
+      if (!alts.some(function (x) { return normCode(x) === normCode(a[i]); })) wrong.push(i + 1);
+    });
+    return { ok: !wrong.length, msg: wrong.length ? 'Неверные пропуски: ' + wrong.join(', ') + '.' : '' };
+  }
+  return runWrite(q, a);
+}
+function answered(q) {
+  var a = st.answers[q.id];
+  if (q.type === 'fill') return a && a.some(function (x) { return x && x.trim(); });
+  return a !== undefined && a !== null && String(a).trim() !== '';
+}
+
+// ---------------- Render: questions ----------------
+function ordered() {
+  var list = [];
+  Object.keys(T.topics).forEach(function (t) { Q.forEach(function (q) { if (q.topic === t) list.push(q); }); });
+  return list;
+}
+function confHtml(q) {
+  var c = st.conf[q.id];
+  return '<div class="conf"><span>Насколько уверены?</span>' + [['sure', 'Уверен'], ['doubt', 'Сомневаюсь'], ['guess', 'Угадал']].map(function (o) {
+    return '<label class="' + (c === o[0] ? 'on' : '') + '"><input type="radio" name="conf_' + q.id + '" value="' + o[0] + '" data-conf="' + q.id + '"' + (c === o[0] ? ' checked' : '') + '>' + o[1] + '</label>';
+  }).join('') + '</div>';
+}
+function questionHtml(q, n) {
+  var a = st.answers[q.id];
+  var kind = { mc: 'выберите ответ', value: 'впишите ответ', fill: 'допишите код', write: 'напишите запрос', open: 'ответ своими словами' }[q.type];
+  var h = '<div class="card" id="card_' + q.id + '"><div class="qhead"><span>Вопрос ' + n + ' · ' + esc(T.topics[q.topic]) + '</span><span>' + kind + '</span></div>' +
+    '<div class="qtext">' + esc(q.q) + '</div>' + (q.hint ? '<div class="hint">' + esc(q.hint) + '</div>' : '') +
+    (q.cols ? '<div class="hint">Колонки результата: ' + esc(q.cols) + ' (названия колонок не важны, важны значения)</div>' : '');
+  if (q.type === 'mc') {
+    q.opts.forEach(function (o, i) {
+      h += '<label class="opt"><input type="radio" name="mc_' + q.id + '" value="' + i + '" data-ans="' + q.id + '"' + (String(a) === String(i) ? ' checked' : '') + '><span>' + esc(o) + '</span></label>';
+    });
+  } else if (q.type === 'value') {
+    h += '<input type="text" class="value" data-ans="' + q.id + '" value="' + esc(a || '') + '" placeholder="ответ">';
+  } else if (q.type === 'fill') {
+    var i = 0, bl = blanks(q);
+    h += '<div class="blankcode">' + esc(q.code).replace(/\[\[(.*?)\]\]/g, function () {
+      var w = Math.max(6, bl[i][0].length + 2), v = a && a[i] ? a[i] : '';
+      return '<input type="text" data-fill="' + q.id + '" data-i="' + (i++) + '" style="width:' + w + 'ch" value="' + esc(v) + '" autocomplete="off" spellcheck="false">';
+    }) + '</div>';
+  } else if (q.type === 'write') {
+    h += '<textarea class="sql" data-ans="' + q.id + '" spellcheck="false" placeholder="Ваш SQL-запрос">' + esc(a || '') + '</textarea>' +
+      '<div class="btns"><button class="btn small" data-run="' + q.id + '">▶ Выполнить</button><span class="small muted" style="align-self:center">Можно запускать сколько угодно — база каждый раз сбрасывается.</span></div><div class="out" id="out_' + q.id + '"></div>';
+  } else {
+    h += '<textarea class="open" data-ans="' + q.id + '" placeholder="Своими словами">' + esc(a || '') + '</textarea>';
+  }
+  return h + confHtml(q) + '</div>';
+}
+function dataHtml() {
+  var db = freshDb(), h = '<details class="data card"><summary>Учебная база «Магазин»: таблицы и данные</summary><div class="tables">';
+  ['customers', 'products', 'orders', 'order_items'].forEach(function (t) {
+    h += '<div><h3>' + t + '</h3>' + tableHtml(lastResult(db.exec('SELECT * FROM ' + t))) + '</div>';
+  });
+  db.close();
+  return h + '</div><p class="small muted">order_items.price — цена товара на момент покупки. Даты хранятся как текст YYYY-MM-DD.</p></details>';
+}
+function renderTest() {
+  var list = ordered(), h = '<h1>Итоговый тест по SQL</h1>' +
+    '<p>' + list.length + ' вопросов по всему пройденному курсу: выбор ответа, дописывание кода, написание запросов. Запросы проверяются на настоящей базе прямо в браузере.</p>' +
+    '<div class="note small">Как проходить: не подглядывайте в конспект — тест нужен, чтобы найти пробелы, а не получить высокий балл. «Не знаю» — честный ответ, оставьте поле пустым. Отмечайте уверенность: «угадал» помогает Claude найти темы, которые только кажутся понятными. Ответы сохраняются автоматически, можно прерваться и вернуться.</div>' +
+    '<div class="note warn small">База в тесте — SQLite. Синтаксис стандартный: LIMIT, CURRENT_DATE, даты строкой \'2026-11-01\'.</div>' + dataHtml();
+  var cur = '';
+  list.forEach(function (q, i) {
+    if (q.topic !== cur) { cur = q.topic; h += '<h2>' + esc(T.topics[cur]) + '</h2>'; }
+    h += questionHtml(q, i + 1);
+  });
+  h += '<div class="card"><p>Когда ответите на всё, что знаете, завершите тест. После этого ответы проверятся, и появится отчёт для Claude.</p>' +
+    '<div class="btns"><button class="btn primary" data-act="finish">Завершить тест и получить отчёт</button></div></div>';
+  $('#app').innerHTML = h;
+  updateProgress();
+}
+function updateProgress() {
+  var list = ordered(), done = list.filter(answered).length;
+  $('#progress').innerHTML = st.result ? 'Тест завершён' : 'Отвечено: ' + done + ' из ' + list.length + '<div class="bar"><i style="width:' + Math.round(done / list.length * 100) + '%"></i></div>';
+}
+
+// ---------------- Results ----------------
+function answerText(q, a) {
+  if (a === undefined || a === null || a === '') return '';
+  if (q.type === 'mc') return q.opts[+a];
+  if (q.type === 'fill') return blanksFilled(q, a);
+  return String(a);
+}
+function blanksFilled(q, a) {
+  var i = 0; return q.code.replace(/\[\[(.*?)\]\]/g, function () { var v = a && a[i] ? a[i] : '___'; i++; return '⟦' + v + '⟧'; });
+}
+function correctText(q) {
+  if (q.type === 'mc') return q.opts[q.c];
+  if (q.type === 'value') return q.answers[0];
+  if (q.type === 'fill') return q.code.replace(/\[\[(.*?)\]\]/g, function (m, x) { return '⟦' + x.split('|')[0] + '⟧'; });
+  if (q.type === 'write') return q.ref;
+  return '';
+}
+function finish() {
+  var list = ordered();
+  st.result = {
+    at: Date.now(),
+    minutes: st.startedAt ? Math.round((Date.now() - st.startedAt) / 60000) : null,
+    items: list.map(function (q) { var g = grade(q); return { id: q.id, ok: g.ok, msg: g.msg, empty: !!g.empty }; })
+  };
+  save(); renderResult(); window.scrollTo(0, 0);
+}
+function summary() {
+  var list = ordered(), byId = {}, topics = {};
+  st.result.items.forEach(function (r) { byId[r.id] = r; });
+  var total = 0, right = 0;
+  list.forEach(function (q) {
+    var r = byId[q.id]; if (r.ok === null) return;
+    var t = topics[q.topic] = topics[q.topic] || { right: 0, total: 0 };
+    t.total++; total++; if (r.ok) { t.right++; right++; }
+  });
+  return { list: list, byId: byId, topics: topics, total: total, right: right };
+}
+var CONF = { sure: 'уверен', doubt: 'сомневался', guess: 'угадал' };
+function renderResult() {
+  var s = summary(), pct = Math.round(s.right / s.total * 100);
+  var h = '<h1>Результат теста</h1><div class="card"><div class="score">' + s.right + ' из ' + s.total + ' · ' + pct + '%</div>' +
+    '<p class="muted small">' + new Date(st.result.at).toLocaleString('ru-RU') + (st.result.minutes ? ' · ' + st.result.minutes + ' мин' : '') + ' · ответы своими словами оценит Claude</p>' +
+    '<div class="note ' + (pct >= 85 ? 'ok' : pct >= 65 ? '' : 'warn') + '">' +
+    (pct >= 85 ? 'Отличная база. Разберите ошибки с Claude — и можно двигаться к Go.' : pct >= 65 ? 'Хорошая основа, но есть пробелы. Закройте их вместе с Claude перед переходом к Go.' : 'Пробелов пока много — это нормально. Именно для этого и нужен тест: Claude разберёт их по темам.') + '</div></div>';
+  h += '<div class="card"><h2 style="margin-top:0">Шаг 1. Отправьте отчёт Claude</h2><p class="small">Скачайте файл и прикрепите его в чат со словами «разбери мои пробелы». Или скопируйте текст и вставьте в сообщение.</p>' +
+    '<div class="btns"><button class="btn primary" data-act="download">⬇ Скачать отчёт (.md)</button><button class="btn" data-act="copy">Скопировать текст</button></div><p class="small muted" id="copyMsg"></p></div>';
+  h += '<div class="card"><h2 style="margin-top:0">По темам</h2>';
+  Object.keys(T.topics).forEach(function (k) {
+    var t = s.topics[k]; if (!t) return;
+    var p = t.right / t.total;
+    h += '<div class="topicrow' + (p < 0.7 ? ' weak' : '') + '"><span>' + esc(T.topics[k]) + '</span><span>' + t.right + ' / ' + t.total + '</span><div class="bar"><i style="width:' + Math.round(p * 100) + '%"></i></div></div>';
+  });
+  h += '</div><div class="card"><h2 style="margin-top:0">Все вопросы</h2>';
+  s.list.forEach(function (q, i) {
+    var r = s.byId[q.id], a = st.answers[q.id], mark = r.ok === null ? '📝' : r.ok ? '✅' : '❌';
+    h += '<div class="ritem"><div class="t">' + mark + ' ' + (i + 1) + '. ' + esc(q.q) + '</div>';
+    if (q.type === 'write' || q.type === 'fill') {
+      h += a ? '<pre>' + esc(answerText(q, a)) + '</pre>' : '<div class="m">Нет ответа</div>';
+      if (r.ok === false && !r.empty) h += '<div class="m">' + esc(r.msg) + '</div>';
+      if (r.ok === false) h += '<div class="m">Один из правильных вариантов:</div><pre>' + esc(correctText(q)) + '</pre>';
+    } else if (q.type === 'open') {
+      h += '<div class="m">' + (a ? esc(a) : 'Нет ответа') + '</div>';
+    } else {
+      h += '<div class="m">Ваш ответ: ' + (a !== undefined && a !== '' ? esc(answerText(q, a)) : 'нет ответа') + (r.ok ? '' : ' · правильно: ' + esc(correctText(q))) + '</div>';
+    }
+    if (st.conf[q.id]) h += '<div class="m">Уверенность: ' + CONF[st.conf[q.id]] + '</div>';
+    h += '</div>';
+  });
+  h += '</div><div class="card"><div class="btns"><button class="btn" data-act="restart">Пройти тест заново</button></div><p class="small muted">Ответы будут стёрты. Сначала скачайте отчёт.</p></div>';
+  $('#app').innerHTML = h;
+  updateProgress();
+}
+function markdown() {
+  var s = summary(), pct = Math.round(s.right / s.total * 100), L = [];
+  L.push('# Результаты теста по SQL (этап 0)', '');
+  L.push('- Дата: ' + new Date(st.result.at).toLocaleString('ru-RU'));
+  if (st.result.minutes) L.push('- Время прохождения: ' + st.result.minutes + ' мин');
+  L.push('- Итог: **' + s.right + ' из ' + s.total + ' (' + pct + '%)**, плюс ' + s.list.filter(function (q) { return q.type === 'open'; }).length + ' ответа своими словами', '');
+  L.push('## Результат по темам', '', '| Тема | Верно | % |', '|---|---|---|');
+  Object.keys(T.topics).forEach(function (k) {
+    var t = s.topics[k]; if (t) L.push('| ' + T.topics[k] + ' | ' + t.right + ' / ' + t.total + ' | ' + Math.round(t.right / t.total * 100) + '% |');
+  });
+  var weak = Object.keys(T.topics).filter(function (k) { var t = s.topics[k]; return t && t.right / t.total < 0.7; });
+  L.push('', '## Слабые темы (меньше 70%)', '');
+  L.push(weak.length ? weak.map(function (k) { return '- ' + T.topics[k] + ' — ' + s.topics[k].right + ' из ' + s.topics[k].total; }).join('\n') : '- нет');
+  var shaky = s.list.filter(function (q) { return s.byId[q.id].ok && (st.conf[q.id] === 'guess' || st.conf[q.id] === 'doubt'); });
+  L.push('', '## Верно, но с сомнением или наугад', '');
+  L.push(shaky.length ? shaky.map(function (q) { return '- №' + (s.list.indexOf(q) + 1) + ' (' + T.topics[q.topic] + ', ' + CONF[st.conf[q.id]] + '): ' + q.q.split('\n')[0]; }).join('\n') : '- нет');
+  L.push('', '## Подробно по вопросам', '');
+  s.list.forEach(function (q, i) {
+    var r = s.byId[q.id], a = st.answers[q.id];
+    var mark = r.ok === null ? '📝 своими словами' : r.ok ? '✅ верно' : r.empty ? '⬜ нет ответа' : '❌ неверно';
+    L.push('### ' + (i + 1) + '. ' + T.topics[q.topic] + ' — ' + mark + (st.conf[q.id] ? ' (' + CONF[st.conf[q.id]] + ')' : ''), '');
+    L.push('**Вопрос:** ' + q.q.replace(/\n/g, '  \n'), '');
+    if (q.type === 'write' || q.type === 'fill') {
+      L.push('**Ответ:**', '', '```sql', a ? answerText(q, a) : '-- нет ответа', '```', '');
+      if (r.msg && !r.empty) L.push('**Проверка:** ' + r.msg, '');
+      if (r.ok === false) L.push('**Эталон:**', '', '```sql', correctText(q), '```', '');
+    } else if (q.type === 'open') {
+      L.push('**Ответ:** ' + (a ? String(a).replace(/\n/g, '  \n') : '— нет ответа —'), '');
+    } else {
+      L.push('**Ответ:** ' + (a !== undefined && a !== '' ? answerText(q, a) : '— нет ответа —'), '');
+      if (r.ok === false) L.push('**Правильно:** ' + correctText(q), '');
+    }
+  });
+  L.push('## Просьба к Claude', '', 'Разбери мои ошибки, слабые темы и вопросы, где я угадывал. Проверь ответы своими словами. Объясни непонятное через наводящие вопросы и дай упражнения, чтобы закрыть пробелы. Скажи, готов ли я переходить к Go.');
+  return L.join('\n');
+}
+
+// ---------------- Events ----------------
+var app = $('#app');
+function touch() { if (!st.startedAt) st.startedAt = Date.now(); }
+app.addEventListener('input', function (e) {
+  var t = e.target, id = t.getAttribute('data-ans'), fid = t.getAttribute('data-fill');
+  if (id && t.type !== 'radio') { touch(); st.answers[id] = t.value; save(); updateProgress(); }
+  else if (fid) { touch(); var arr = st.answers[fid] = st.answers[fid] || []; arr[+t.getAttribute('data-i')] = t.value; save(); updateProgress(); }
+});
+app.addEventListener('change', function (e) {
+  var t = e.target;
+  if (t.type === 'radio' && t.getAttribute('data-ans')) { touch(); st.answers[t.getAttribute('data-ans')] = t.value; save(); updateProgress(); }
+  if (t.getAttribute('data-conf')) {
+    st.conf[t.getAttribute('data-conf')] = t.value; save();
+    t.closest('.conf').querySelectorAll('label').forEach(function (l) { l.classList.toggle('on', l.contains(t)); });
+  }
+});
+app.addEventListener('keydown', function (e) {
+  if (e.target.classList && e.target.classList.contains('sql') && e.key === 'Tab') {
+    e.preventDefault(); var t = e.target, s = t.selectionStart;
+    t.value = t.value.slice(0, s) + '  ' + t.value.slice(t.selectionEnd); t.selectionStart = t.selectionEnd = s + 2;
+    t.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+});
+app.addEventListener('click', function (e) {
+  var t = e.target.closest ? e.target.closest('[data-run],[data-act]') : null; if (!t) return;
+  var run = t.getAttribute('data-run');
+  if (run) {
+    var q = Q.filter(function (x) { return x.id === run; })[0];
+    $('#out_' + run).innerHTML = tryRun(q, st.answers[run] || '');
+    return;
+  }
+  var act = t.getAttribute('data-act');
+  if (act === 'finish') {
+    var left = ordered().filter(function (q) { return !answered(q); }).length;
+    if (left && !confirm('Без ответа осталось вопросов: ' + left + '. Завершить? Пустые ответы будут засчитаны как «не знаю».')) return;
+    finish();
+  } else if (act === 'download') {
+    var blob = new Blob([markdown()], { type: 'text/markdown;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'sql-test-' + today() + '.md';
+    document.body.appendChild(a); a.click(); a.remove();
+  } else if (act === 'copy') {
+    var text = markdown(), msg = $('#copyMsg');
+    var fallback = function () {
+      var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); msg.textContent = 'Скопировано ✓'; } catch (err) { msg.textContent = 'Не получилось скопировать — скачайте файл.'; }
+      ta.remove();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { msg.textContent = 'Скопировано ✓'; }, fallback);
+    else fallback();
+  } else if (act === 'restart') {
+    if (confirm('Стереть все ответы и пройти тест заново?')) { st = { answers: {}, conf: {}, startedAt: 0, result: null }; save(); renderTest(); window.scrollTo(0, 0); }
+  }
+});
+
+// ---------------- Start ----------------
+if (typeof initSqlJs !== 'function' || typeof WebAssembly !== 'object') {
+  $('#app').innerHTML = '<div class="note bad">Этот браузер не умеет запускать базу данных (нужен WebAssembly). Откройте тест на Mac в Safari или Chrome.</div>';
+} else {
+  initSqlJs({ locateFile: function (f) { return 'vendor/' + f; } }).then(function (S) {
+    SQL = S; var db = new S.Database(); db.exec(T.schema); BASE = db.export(); db.close();
+    if (st.result) renderResult(); else renderTest();
+  }).catch(function (err) {
+    $('#app').innerHTML = '<div class="note bad">Не удалось загрузить базу данных: ' + esc(err && err.message) + '. Попробуйте обновить страницу или открыть тест на Mac.</div>';
+  });
+}
+window.__sqlTest = { grade: grade, runWrite: runWrite, Q: Q };
+})();
+</script>
+</body>
+</html>
