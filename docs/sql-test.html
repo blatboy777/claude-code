@@ -132,16 +132,24 @@ function norm(v) {
   return String(v).trim();
 }
 function compare(user, ref, ordered) {
-  if (!user) return { ok: false, msg: 'Запрос не вернул таблицу с результатом (нет SELECT?).' };
+  // sql.js returns no result object for a SELECT that matched zero rows
+  if (!user) return ref.values.length ? { ok: false, msg: 'Запрос выполнился, но вернул 0 строк, а ожидалось ' + ref.values.length + '.' } : { ok: true, msg: 'Результат совпал с эталоном.' };
   if (user.columns.length !== ref.columns.length)
     return { ok: false, msg: 'Ожидалось колонок: ' + ref.columns.length + ', у вас: ' + user.columns.length + '.' };
-  var a = user.values.map(function (r) { return JSON.stringify(r.map(norm)); });
-  var b = ref.values.map(function (r) { return JSON.stringify(r.map(norm)); });
+  var r = sameRows(user.values, ref.values, ordered, false);
+  if (r.ok) return { ok: true, msg: 'Результат совпал с эталоном.' };
+  // the task never fixes column order, so the same values in another column order count as correct
+  if (sameRows(user.values, ref.values, ordered, true).ok) return { ok: true, msg: 'Верно (колонки в другом порядке — это допустимо).' };
+  return r;
+}
+function sameRows(uv, rv, ordered, anyColOrder) {
+  var row = function (r) { var x = r.map(norm); if (anyColOrder) x.sort(); return JSON.stringify(x); };
+  var a = uv.map(row), b = rv.map(row);
   if (a.length !== b.length) return { ok: false, msg: 'Ожидалось строк: ' + b.length + ', у вас: ' + a.length + '.' };
   if (!ordered) { a.sort(); b.sort(); }
   for (var i = 0; i < a.length; i++) if (a[i] !== b[i])
     return { ok: false, msg: ordered && a.slice().sort().join() === b.slice().sort().join() ? 'Строки верные, но порядок другой.' : 'Строки отличаются от ожидаемых.' };
-  return { ok: true, msg: 'Результат совпал с эталоном.' };
+  return { ok: true };
 }
 function runWrite(q, sql) {
   if (!sql || !sql.trim()) return { ok: false, msg: 'Нет ответа.' };

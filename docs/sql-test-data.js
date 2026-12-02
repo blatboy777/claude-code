@@ -100,6 +100,7 @@ window.SQL_TEST = {
     // ---------- DDL ----------
     { id: 'c1', topic: 'ddl', type: 'write', mode: 'tests', q: 'Создайте таблицу reviews (отзывы):\n• id — целое число, первичный ключ;\n• product_id — целое, обязательное, внешний ключ на products(id);\n• rating — целое, обязательное, только от 1 до 5;\n• comment — текст;\n• created — дата, по умолчанию текущая дата.',
       hint: 'В этом тесте работает SQLite: текущая дата — CURRENT_DATE.',
+      ref: 'CREATE TABLE reviews (\n  id INTEGER PRIMARY KEY,\n  product_id INTEGER NOT NULL REFERENCES products(id),\n  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),\n  comment TEXT,\n  created DATE DEFAULT CURRENT_DATE\n);',
       tests: [
         { sql: "INSERT INTO reviews (id, product_id, rating, comment) VALUES (1, 1, 5, 'Отлично')", ok: true, d: 'обычный отзыв добавляется' },
         { sql: "INSERT INTO reviews (id, product_id, rating) VALUES (2, 1, 6)", ok: false, d: 'оценка 6 должна быть запрещена (CHECK)' },
