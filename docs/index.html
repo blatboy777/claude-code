@@ -596,7 +596,9 @@ function viewSettings() {
     'Синхронизация сохраняет данные в ваш <b>секретный GitHub Gist</b>.</p>' +
     '<ol class="small"><li>GitHub → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token.</li>' +
     '<li>В «Account permissions» выдайте только <b>Gists: Read and write</b>. Больше ничего не нужно.</li>' +
-    '<li>Вставьте токен ниже на каждом устройстве. На первом устройстве нажмите «Создать облачное хранилище», затем скопируйте ID на остальные.</li></ol>' +
+    '<li><b>Первое устройство</b> (где больше отметок): вставьте токен и нажмите «Создать облачное хранилище» — появится ID гиста.</li>' +
+    '<li><b>Второе устройство</b>: вставьте тот же токен и этот ID, нажмите «Сохранить настройки». Данные загрузятся из облака.</li>' +
+    '<li>Вверху справа должно появиться «синхронизировано». Перед тем как закрыть план, дождитесь этой надписи.</li></ol>' +
     '<label class="f" for="g_token">Токен</label><input type="password" id="g_token" value="' + esc(c.token || '') + '" placeholder="github_pat_...">' +
     '<label class="f" for="g_id">ID гиста</label><input type="text" id="g_id" value="' + esc(c.gist || '') + '" placeholder="появится после создания">' +
     '<div class="btns"><button class="btn primary" data-act="sync-save">Сохранить настройки</button>' +
@@ -716,7 +718,11 @@ view.addEventListener('click', function (e) {
   } else if (act === 'reset') {
     if (confirm('Стереть все отметки и заметки на этом устройстве? Сначала лучше скачать копию.')) { state = blank(); save(true); render(); }
   } else if (act === 'sync-save') {
-    setCfg({ token: $('#g_token').value.trim(), gist: $('#g_id').value.trim() }); syncMsg('Настройки сохранены'); pull(true);
+    var hadGist = !!cfg().gist, gid = $('#g_id').value.trim();
+    // a device joining an existing cloud store takes the cloud data, so it never overwrites progress made elsewhere
+    if (!hadGist && gid && !confirm('Подключить это устройство к облаку? Отметки на этом устройстве заменятся данными из облака (сначала можно скачать копию в «Резервная копия»).')) return;
+    setCfg({ token: $('#g_token').value.trim(), gist: gid }); syncMsg('Настройки сохранены');
+    if (!hadGist && gid) pull(false); else pull(true);
   } else if (act === 'sync-create') { createGist(); }
   else if (act === 'sync-pull') { pull(false); }
   else if (act === 'sync-push') { push(); }
