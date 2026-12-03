@@ -296,7 +296,8 @@ function hintsHtml() {
 function tablesHtml() {
   return '<details class="tsyn"><summary>🗂 Таблицы учебной базы</summary><ul class="small">' + TR.tables.map(function (t) {
     return '<li><code>' + t[0] + '</code> — ' + esc(t[1]) + ': ' + esc(t[2]) + '</li>';
-  }).join('') + '</ul><p class="small muted">Посмотреть данные: <code>SELECT * FROM таблица</code> и «▶ Выполнить».</p></details>';
+  }).join('') + '</ul><p class="small muted">Посмотреть данные: <code>SELECT * FROM таблица</code> и «▶ Выполнить».</p>' +
+    '<p class="small">Эта же база для PostgreSQL и DBeaver: <a href="shop-postgres.sql" download>скачать shop-postgres.sql</a>.</p></details>';
 }
 function syntaxHtml(tp, open) {
   var s = tp.syntax; if (!s) return '';
