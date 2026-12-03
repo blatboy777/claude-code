@@ -647,25 +647,27 @@ function viewSettings() {
 
     '<div class="card"><h2>Синхронизация между устройствами</h2>' +
     '<p class="small">Без синхронизации данные хранятся только в этом браузере: отметки на Mac не будут видны на рабочем компьютере. ' +
-    'Синхронизация сохраняет данные в ваш <b>секретный GitHub Gist</b>.</p>' +
+    'Синхронизация сохраняет данные в GitHub Gist. Гист публичный, но данные в нём <b>зашифрованы вашим паролем</b> — без пароля это просто набор символов.</p>' +
     '<ol class="small"><li>GitHub → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token.</li>' +
     '<li>В «Account permissions» выдайте только <b>Gists: Read and write</b>. Больше ничего не нужно.</li>' +
-    '<li><b>Первое устройство</b> (где больше отметок): вставьте токен и нажмите «Создать облачное хранилище» — появится ID гиста.</li>' +
-    '<li><b>Второе устройство</b>: вставьте тот же токен и этот ID, нажмите «Сохранить настройки». Данные загрузятся из облака.</li>' +
+    '<li>Придумайте <b>пароль шифрования</b> (не короче 8 символов). Он одинаковый на всех устройствах и никуда не отправляется. Забудете — данные в облаке не открыть (на устройствах они останутся).</li>' +
+    '<li><b>Первое устройство</b> (где больше отметок): вставьте токен и пароль, нажмите «Создать облачное хранилище» — появится ID гиста.</li>' +
+    '<li><b>Второе устройство</b>: вставьте тот же токен, тот же пароль и этот ID, нажмите «Сохранить настройки». Данные загрузятся из облака.</li>' +
     '<li>Вверху справа должно появиться «синхронизировано». Перед тем как закрыть план, дождитесь этой надписи.</li></ol>' +
     '<details class="small"><summary>Кнопка «Создать облачное хранилище» выдаёт ошибку?</summary><ol>' +
     '<li>Откройте <b>gist.github.com</b> (под своим аккаунтом).</li>' +
     '<li>Имя файла: <code>go-plan.json</code>, содержимое: <code>{}</code>.</li>' +
-    '<li>Нажмите стрелку у зелёной кнопки и выберите <b>Create secret gist</b>.</li>' +
+    '<li>Нажмите <b>Create public gist</b> (секретные гисты могут быть недоступны — это не страшно, данные будут зашифрованы).</li>' +
     '<li>ID — это длинная строка в адресе страницы после вашего логина: gist.github.com/логин/<b>ID</b>.</li>' +
-    '<li>Вставьте токен и этот ID ниже и нажмите «Сохранить настройки» — данные этого устройства запишутся в облако.</li></ol></details>' +
+    '<li>Вставьте токен, пароль и этот ID ниже и нажмите «Сохранить настройки» — данные этого устройства запишутся в облако в зашифрованном виде.</li></ol></details>' +
     '<label class="f" for="g_token">Токен</label><input type="password" id="g_token" value="' + esc(c.token || '') + '" placeholder="github_pat_...">' +
+    '<label class="f" for="g_pass">Пароль шифрования</label><input type="password" id="g_pass" value="' + esc(c.pass || '') + '" placeholder="не короче 8 символов" autocomplete="new-password">' +
     '<label class="f" for="g_id">ID гиста</label><input type="text" id="g_id" value="' + esc(c.gist || '') + '" placeholder="появится после создания">' +
     '<div class="btns"><button class="btn primary" data-act="sync-save">Сохранить настройки</button>' +
     '<button class="btn" data-act="sync-create">Создать облачное хранилище</button>' +
     '<button class="btn" data-act="sync-pull">Загрузить из облака</button>' +
     '<button class="btn" data-act="sync-push">Отправить в облако</button>' +
-    '<button class="btn danger" data-act="sync-forget">Забыть токен на этом устройстве</button></div>' +
+    '<button class="btn danger" data-act="sync-forget">Забыть токен и пароль на этом устройстве</button></div>' +
     '<p class="small muted" id="syncMsg"></p>' +
     '<div class="note warn small">Токен хранится в этом браузере. На рабочем компьютере нажимайте «Забыть токен», если к нему есть доступ у других людей.</div></div>' +
 
@@ -786,12 +788,14 @@ view.addEventListener('click', function (e) {
     var hadGist = !!cfg().gist, gid = $('#g_id').value.trim();
     // a device joining an existing cloud store takes the cloud data, so it never overwrites progress made elsewhere
     if (!hadGist && gid && !confirm('Подключить это устройство к облаку? Если в облаке уже есть данные, отметки на этом устройстве заменятся ими (сначала можно скачать копию в «Резервная копия»). Если облако пустое, туда отправятся данные этого устройства.')) return;
-    setCfg({ token: $('#g_token').value.trim(), gist: gid }); syncMsg('Настройки сохранены');
+    var f = readSyncFields();
+    if (f.pass.length < 8) { syncMsg('Введите пароль шифрования (не короче 8 символов) — тот же, что на первом устройстве'); return; }
+    setCfg(f); cloudSalt = null; syncMsg('Настройки сохранены');
     if (!hadGist && gid) pull(false); else pull(true);
   } else if (act === 'sync-create') { createGist(); }
   else if (act === 'sync-pull') { pull(false); }
   else if (act === 'sync-push') { push(); }
-  else if (act === 'sync-forget') { setCfg({}); render(); syncMsg('Токен удалён с этого устройства'); }
+  else if (act === 'sync-forget') { setCfg({}); render(); syncMsg('Токен и пароль удалены с этого устройства'); }
 });
 
 // ---------------- Gist sync ----------------
@@ -820,13 +824,51 @@ function api(method, path, body) {
     });
   });
 }
+// ---- encryption: the gist is public (secret gists may be unavailable), so the data is stored encrypted ----
+function b64(u8) { var str = ''; for (var i = 0; i < u8.length; i++) str += String.fromCharCode(u8[i]); return btoa(str); }
+function unb64(t) { var str = atob(t), u = new Uint8Array(str.length); for (var i = 0; i < str.length; i++) u[i] = str.charCodeAt(i); return u; }
+var keyCache = {}, cloudSalt = null;
+function deriveKey(pass, salt) {
+  var id = pass + '|' + b64(salt);
+  if (keyCache[id]) return Promise.resolve(keyCache[id]);
+  return crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']).then(function (base) {
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: 200000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }).then(function (k) { keyCache = {}; keyCache[id] = k; return k; });
+}
+function cryptoOk() { return !!(window.crypto && crypto.subtle && window.TextEncoder); }
+function encodeState() {
+  var pass = cfg().pass;
+  if (!pass) return Promise.reject(new Error('не задан пароль шифрования'));
+  if (!cryptoOk()) return Promise.reject(new Error('этот браузер не умеет шифровать — обновите его'));
+  cloudSalt = cloudSalt || crypto.getRandomValues(new Uint8Array(16));
+  var salt = cloudSalt, iv = crypto.getRandomValues(new Uint8Array(12));
+  return deriveKey(pass, salt).then(function (k) {
+    return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(JSON.stringify(state)));
+  }).then(function (ct) { return JSON.stringify({ enc: 'aes-gcm-pbkdf2', v: 1, salt: b64(salt), iv: b64(iv), data: b64(new Uint8Array(ct)) }); });
+}
+function decodeContent(txt) {
+  var o; try { o = JSON.parse(txt); } catch (e) { return Promise.resolve(null); }
+  if (!o || !o.enc) return Promise.resolve(o); // empty '{}' from a hand-made gist
+  var pass = cfg().pass;
+  if (!pass) return Promise.reject(new Error('данные в облаке зашифрованы — введите пароль шифрования'));
+  if (!cryptoOk()) return Promise.reject(new Error('этот браузер не умеет расшифровывать — обновите его'));
+  var salt = unb64(o.salt);
+  return deriveKey(pass, salt).then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(o.iv) }, k, unb64(o.data)); })
+    .then(function (pt) { cloudSalt = salt; return JSON.parse(new TextDecoder().decode(pt)); }, function () { throw new Error('неверный пароль шифрования'); });
+}
+function readSyncFields() {
+  return { token: $('#g_token').value.trim(), gist: $('#g_id').value.trim(), pass: $('#g_pass').value };
+}
 function createGist() {
-  var tok = $('#g_token').value.trim();
-  if (!tok) { syncMsg('Сначала вставьте токен'); return; }
-  setCfg({ token: tok });
-  var files = {}; files[FILE] = { content: JSON.stringify(state) };
-  api('POST', '/gists', { description: 'Go-план: данные', public: false, files: files }).then(function (g) {
-    setCfg({ token: tok, gist: g.id }); render(); syncMsg('Готово. ID гиста: ' + g.id + ' — скопируйте его на другие устройства.'); setSync('синхронизировано');
+  var f = readSyncFields();
+  if (!f.token) { syncMsg('Сначала вставьте токен'); return; }
+  if (f.pass.length < 8) { syncMsg('Придумайте пароль шифрования не короче 8 символов'); return; }
+  setCfg({ token: f.token, pass: f.pass }); cloudSalt = null;
+  encodeState().then(function (content) {
+    var files = {}; files[FILE] = { content: content };
+    return api('POST', '/gists', { description: 'data', public: true, files: files });
+  }).then(function (g) {
+    setCfg({ token: f.token, pass: f.pass, gist: g.id }); render(); syncMsg('Готово. ID гиста: ' + g.id + ' — скопируйте его на другие устройства.'); setSync('синхронизировано');
   }).catch(function (e) { syncMsg('Не получилось: ' + e.message); });
 }
 function pull(auto) {
@@ -834,7 +876,8 @@ function pull(auto) {
   setSync('загрузка…');
   return api('GET', '/gists/' + c.gist).then(function (g) {
     var f = g.files[FILE];
-    var remote = f && f.content ? JSON.parse(f.content) : null;
+    return decodeContent(f && f.content ? f.content : '');
+  }).then(function (remote) {
     if (remote && remote.tasks && (!auto || (remote.updatedAt || 0) > (state.updatedAt || 0))) {
       state = remote; save(true); render(); setSync('синхронизировано'); if (!auto) syncMsg('Данные загружены из облака');
     } else if (!remote || !remote.tasks) {
@@ -847,8 +890,10 @@ function pull(auto) {
 function push() {
   var c = cfg(); if (!c.token || !c.gist) return;
   setSync('сохранение…');
-  var files = {}; files[FILE] = { content: JSON.stringify(state) };
-  api('PATCH', '/gists/' + c.gist, { files: files }).then(function () { setSync('синхронизировано'); syncMsg('Отправлено в облако'); })
+  encodeState().then(function (content) {
+    var files = {}; files[FILE] = { content: content };
+    return api('PATCH', '/gists/' + c.gist, { files: files });
+  }).then(function () { setSync('синхронизировано'); syncMsg('Отправлено в облако'); })
     .catch(function (e) { setSync('ошибка синхронизации'); syncMsg('Ошибка: ' + e.message); });
 }
 function schedulePush() {
