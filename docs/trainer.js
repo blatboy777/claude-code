@@ -96,14 +96,18 @@ function finishTask(solved) {
   return flip;
 }
 // Mix picks weaker topics more often: weight grows with recent mistakes and a red mark
+var COMBO_SHARE = 0.25; // about every fourth mix task combines several commands
 function pickMixTopic() {
-  var ws = TR.topics.map(function (t) {
+  var combo = topicById('combo');
+  if (combo && Math.random() < COMBO_SHARE) return combo;
+  var pool = TR.topics.filter(function (t) { return t.id !== 'combo'; });
+  var ws = pool.map(function (t) {
     var s = tpeek(t.id), n = (s.rec || []).length, avg = n ? recSum(s) / n : 0.5;
     return 1 + 2 * (1 - avg) + (weakInfo(t.id).on ? 2 : 0);
   });
   var total = ws.reduce(function (a, x) { return a + x; }, 0), r = Math.random() * total;
-  for (var i = 0; i < ws.length; i++) { r -= ws[i]; if (r < 0) return TR.topics[i]; }
-  return TR.topics[TR.topics.length - 1];
+  for (var i = 0; i < ws.length; i++) { r -= ws[i]; if (r < 0) return pool[i]; }
+  return pool[pool.length - 1];
 }
 
 // ---------- Task generation ----------
@@ -240,7 +244,7 @@ function listHtml() {
   var weak = TR.topics.filter(function (t) { return weakInfo(t.id).on; });
   var ms = tpeek('mix');
   h += '<div class="card tmix"><h2>🎲 Микс: все темы</h2><p class="small">Задачи из всех тем вперемешку, тема не подсказывается — тренирует память и умение выбрать нужную команду. ' +
-    'Чаще попадаются темы, где недавно были ошибки. Ошибки в миксе снова помечают тему 🔴.' +
+    'Примерно каждая четвёртая задача — комбинированная (несколько команд сразу). Чаще попадаются темы, где недавно были ошибки. Ошибки в миксе снова помечают тему 🔴.' +
     (weak.length ? ' <b>Лучше начинать, когда закроете все метки (осталось: ' + weak.length + ').</b>' : ' <b>Все метки закрыты — самое время!</b>') + '</p>' +
     '<div class="trow"><span class="small muted">' + (ms.done ? 'решено ' + ms.done + ' · точность ' + acc(ms) + ' · рекорд серии ' + ms.best : 'ещё не начинали') + '</span>' +
     '<button class="btn primary" data-tr="topic" data-id="mix">Решать микс →</button></div></div>';
