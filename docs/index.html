@@ -111,11 +111,12 @@ button.btn.danger { color: #cf222e; }
   <div class="wrap">
     <div class="top">
       <div class="brand"><span class="logo">Go</span> Мой план</div>
-      <div style="display:flex;align-items:center;gap:14px"><a href="practice.html" style="color:var(--accent-strong);text-decoration:none;font-size:14px;font-weight:600">Тренажёр</a><a href="sql-test.html" style="color:var(--accent-strong);text-decoration:none;font-size:14px;font-weight:600">Тест SQL →</a><div class="sync" id="syncStatus"></div></div>
+      <div style="display:flex;align-items:center;gap:14px"><a href="practice.html" style="color:var(--accent-strong);text-decoration:none;font-size:14px;font-weight:600" title="Наборы задач к урокам-ремонтам R01–R10">Наборы R</a><a href="sql-test.html" style="color:var(--accent-strong);text-decoration:none;font-size:14px;font-weight:600">Тест SQL →</a><div class="sync" id="syncStatus"></div></div>
     </div>
     <nav id="tabs">
       <button data-tab="today" class="active">Сегодня</button>
       <button data-tab="plan">План</button>
+      <button data-tab="trainer">Тренажёр</button>
       <button data-tab="journal">Дневник</button>
       <button data-tab="tracker">Трекер</button>
       <button data-tab="review">Квартал</button>
@@ -126,6 +127,10 @@ button.btn.danger { color: #cf222e; }
 <main class="wrap" id="view"></main>
 
 <script src="lessons.js"></script>
+<script src="vendor/sql-wasm.js"></script>
+<script src="sql-engine.js"></script>
+<script src="trainer-data.js"></script>
+<script src="trainer.js"></script>
 <script>
 (function () {
 'use strict';
@@ -358,6 +363,7 @@ function render() {
   else if (tab === 'journal') v.innerHTML = viewJournal();
   else if (tab === 'tracker') v.innerHTML = viewTracker();
   else if (tab === 'review') v.innerHTML = viewReview();
+  else if (tab === 'trainer') Trainer.mount(v, { getState: function () { return state; }, save: save, today: todayKey });
   else v.innerHTML = viewSettings();
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === tab); });
   renderSync();

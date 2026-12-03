@@ -50,8 +50,9 @@ function runWrite(q, sql) {
       try { db.exec(sql); } catch (e) { return { ok: false, msg: 'Ошибка базы: ' + e.message, error: true }; }
       ref.exec(q.ref);
       var uc; try { uc = lastResult(db.exec(q.check)); } catch (e) { return { ok: false, msg: 'После вашего запроса проверка не выполнилась: ' + e.message }; }
-      var rc = lastResult(ref.exec(q.check));
-      var r = compare(uc || { columns: rc.columns, values: [] }, rc, false);
+      // an empty check result (e.g. after DROP VIEW) comes back as null
+      var rc = lastResult(ref.exec(q.check)) || { columns: uc ? uc.columns : [], values: [] };
+      var r = rc.values.length || uc ? compare(uc || { columns: rc.columns, values: [] }, rc, false) : { ok: true };
       if (!r.ok) r.msg = 'Данные после выполнения отличаются от ожидаемых. ' + r.msg;
       else r.msg = 'Данные после выполнения совпали с эталоном.';
       return r;
