@@ -13,7 +13,9 @@ function initDb() {
   if (!ready) ready = E.init(TR.schema).catch(function (e) { dbError = e; throw e; });
   return ready;
 }
-function topicById(id) { for (var i = 0; i < TR.topics.length; i++) if (TR.topics[i].id === id) return TR.topics[i]; return null; }
+// Mix: tasks from every topic, the topic is hidden until a hint or a solve
+var MIX = { id: 'mix', title: '🎲 Микс: все темы', group: 'Микс', gens: [] };
+function topicById(id) { if (id === 'mix') return MIX; for (var i = 0; i < TR.topics.length; i++) if (TR.topics[i].id === id) return TR.topics[i]; return null; }
 
 // ---------- Stats ----------
 function store() { var s = api.getState(); s.trainer = s.trainer || {}; s.trainer.t = s.trainer.t || {}; s.trainer.days = s.trainer.days || {}; return s.trainer; }
@@ -38,9 +40,10 @@ function weakInfo(id) {
 }
 function recSum(s) { return (s.rec || []).reduce(function (a, x) { return a + x; }, 0); }
 // Record one finished task (1 = first try without hints, 0.5 = without hints after mistakes, 0 = hints or skipped) and flip the mark if needed
-function scoreTask(s, score) {
-  var was = weakInfo(ui.topic);
+function scoreTask(s, score, id) {
+  var was = weakInfo(id);
   s.rec = (s.rec || []).concat(score).slice(-WINDOW);
+  if (id === 'mix') return ''; // the mix itself is never marked; its tasks mark their own topics
   var n = s.rec.length, sum = recSum(s);
   if (was.on && sum >= CLOSE_AT) { s.weak = false; s.why = was.why; s.closed = api.today(); return 'closed'; }
   if (!was.on && n >= OPEN_MIN && sum / n < OPEN_BELOW) { s.weak = true; s.why = 'auto'; s.since = api.today(); delete s.closed; return 'opened'; }
@@ -49,6 +52,10 @@ function scoreTask(s, score) {
 }
 function dots(s) {
   return '<span class="tdots">' + (s.rec || []).map(function (x) { return '<i class="' + (x === 1 ? 'g' : x ? 'y' : 'r') + '"></i>'; }).join('') + '</span>';
+}
+function mixNote() {
+  var n = TR.topics.filter(function (t) { return weakInfo(t.id).on; }).length;
+  return n ? '<div class="tweak on small">Тем с меткой 🔴 ещё ' + n + '. Микс можно решать, но сначала полезнее закрыть метки.</div>' : '';
 }
 function weakBanner(id) {
   var w = weakInfo(id), s = tpeek(id), sum = recSum(s), n = (s.rec || []).length;
@@ -63,21 +70,40 @@ function weakBanner(id) {
 
 function acc(s) { return s.fin ? Math.round(s.first / s.fin * 100) + '%' : '—'; }
 // Called once when a task ends: solved, or skipped after an attempt
-function finishTask(solved) {
-  var s = tstat(ui.topic), st = store(), clean = ui.hint === 0;
-  if (!solved && ui.tries === 0 && ui.hint === 0) return ''; // skipped without trying: not counted
+// Update one topic's counters; returns 'closed' / 'opened' when its red mark flips
+function account(id, solved, clean) {
+  var s = tstat(id);
   s.fin++;
-  var flip = scoreTask(s, solved && clean ? (ui.tries === 1 ? 1 : 0.5) : 0);
+  var flip = scoreTask(s, solved && clean ? (ui.tries === 1 ? 1 : 0.5) : 0, id);
   if (solved) {
     s.done++;
     if (clean && ui.tries === 1) s.first++;
     if (clean) { s.streak++; if (s.streak > s.best) s.best = s.streak; } else s.streak = 0;
+  } else s.streak = 0;
+  return flip;
+}
+function finishTask(solved) {
+  var st = store(), clean = ui.hint === 0;
+  if (!solved && ui.tries === 0 && ui.hint === 0) return ''; // skipped without trying: not counted
+  var flip = account(ui.topic, solved, clean);
+  if (ui.task.src) { flip = account(ui.task.src, solved, clean); if (flip) flip += ':' + ui.task.src; } // a mix task also counts for its own topic
+  if (solved) {
     var d = api.today(); st.days[d] = (st.days[d] || 0) + 1;
     if (api.onSolved) api.onSolved(st.days[d]);
-  } else s.streak = 0;
+  }
   st.last = ui.topic;
   api.save();
   return flip;
+}
+// Mix picks weaker topics more often: weight grows with recent mistakes and a red mark
+function pickMixTopic() {
+  var ws = TR.topics.map(function (t) {
+    var s = tpeek(t.id), n = (s.rec || []).length, avg = n ? recSum(s) / n : 0.5;
+    return 1 + 2 * (1 - avg) + (weakInfo(t.id).on ? 2 : 0);
+  });
+  var total = ws.reduce(function (a, x) { return a + x; }, 0), r = Math.random() * total;
+  for (var i = 0; i < ws.length; i++) { r -= ws[i]; if (r < 0) return TR.topics[i]; }
+  return TR.topics[TR.topics.length - 1];
 }
 
 // ---------- Task generation ----------
@@ -104,9 +130,11 @@ function valid(t) {
 // keep the "gap closed" message visible on the next task
 function flipOnly(v) { var i = v.indexOf('<div class="tv ok">🎉'); return i >= 0 ? v.slice(i) : ''; }
 function newTask(topicId) {
-  var tp = topicById(topicId), prev = ui.task && ui.task.q, t = null;
+  var tp = topicById(topicId), prev = ui.task && ui.task.q, t = null, src = null;
   for (var i = 0; i < 40; i++) {
+    if (topicId === 'mix' && i % 8 === 0) { src = pickMixTopic(); tp = src; }
     var g = rnd.pick(tp.gens), c = g(rnd);
+    if (src) c.src = src.id;
     c.mode = c.mode || 'select';
     if (c.q === prev && i < 39) continue;
     if (valid(c)) { t = c; break; }
@@ -157,7 +185,7 @@ function check() {
   if (r.ok) {
     ui.solved = true;
     var flip = finishTask(true);
-    ui.verdict = '<div class="tv ok">✅ Верно!' + (ui.hint ? ' (с подсказкой — серия начнётся заново)' : '') + ' Следующая задача…</div>' + flipHtml(flip);
+    ui.verdict = '<div class="tv ok">✅ Верно!' + (ui.task.src ? ' Тема: ' + esc(topicById(ui.task.src).title) + '.' : '') + (ui.hint ? ' (с подсказкой — серия начнётся заново)' : '') + ' Следующая задача…</div>' + flipHtml(flip);
     paint();
     clearTimeout(ui.timer);
     ui.timer = setTimeout(function () { if (ui.screen === 'topic' && ui.solved) { newTask(ui.topic); render(); focusEditor(); } }, NEXT_DELAY);
@@ -167,6 +195,12 @@ function check() {
   }
 }
 function flipHtml(f) {
+  var parts = String(f).split(':');
+  if (parts[1]) {
+    var name = esc(topicById(parts[1]).title);
+    if (parts[0] === 'closed') return '<div class="tv ok">🎉 Пробел по теме «' + name + '» закрыт — отметка снята!</div>';
+    if (parts[0] === 'opened') return '<div class="tv bad">⚠️ Тема «' + name + '» подзабылась — помечена 🔴. Повторите её отдельно.</div>';
+  }
   if (f === 'closed') return '<div class="tv ok">🎉 Пробел по теме закрыт — отметка «подтянуть» снята!</div>';
   if (f === 'opened') return '<div class="tv bad">⚠️ Много ошибок и подсказок подряд — тема помечена «подтянуть». Перечитайте синтаксис выше.</div>';
   return '';
@@ -204,6 +238,12 @@ function listHtml() {
     'Застряли — нажмите «Подсказка»: сначала намёк, потом скелет запроса, потом решение.</p>' +
     '<div class="trow"><span>Сегодня решено: <b>' + today + '</b></span><button class="btn" data-tr="ref">📖 Справочник синтаксиса</button></div></div>';
   var weak = TR.topics.filter(function (t) { return weakInfo(t.id).on; });
+  var ms = tpeek('mix');
+  h += '<div class="card tmix"><h2>🎲 Микс: все темы</h2><p class="small">Задачи из всех тем вперемешку, тема не подсказывается — тренирует память и умение выбрать нужную команду. ' +
+    'Чаще попадаются темы, где недавно были ошибки. Ошибки в миксе снова помечают тему 🔴.' +
+    (weak.length ? ' <b>Лучше начинать, когда закроете все метки (осталось: ' + weak.length + ').</b>' : ' <b>Все метки закрыты — самое время!</b>') + '</p>' +
+    '<div class="trow"><span class="small muted">' + (ms.done ? 'решено ' + ms.done + ' · точность ' + acc(ms) + ' · рекорд серии ' + ms.best : 'ещё не начинали') + '</span>' +
+    '<button class="btn primary" data-tr="topic" data-id="mix">Решать микс →</button></div></div>';
   var closed = TR.topics.filter(function (t) { var w = weakInfo(t.id); return !w.on && w.closed; });
   if (weak.length) h += '<div class="card tweakcard"><h2>🔴 Подтянуть: ' + weak.length + ' ' + plural(weak.length, 'тема', 'темы', 'тем') + '</h2>' +
     '<p class="small">Здесь темы с пробелами по итогам теста и темы, где в последних задачах много ошибок и подсказок. Отметка снимается сама, когда за последние ' + WINDOW + ' задач по теме наберёте ' + CLOSE_AT + ' баллов.</p>' +
@@ -222,7 +262,7 @@ function topicHtml() {
     '<div class="card"><h2 style="margin-bottom:8px">' + esc(tp.title) + '</h2>' +
     '<div class="tstats"><div><b>' + s.streak + '</b><span>серия без подсказок</span></div><div><b>' + s.best + '</b><span>рекорд серии</span></div>' +
     '<div><b>' + acc(s) + '</b><span>с первой попытки</span></div><div><b>' + today + '</b><span>решено сегодня</span></div></div>' +
-    weakBanner(ui.topic) + syntaxHtml(tp, false) + tablesHtml() + '</div>';
+    weakBanner(ui.topic) + (ui.topic === 'mix' ? mixNote() : '') + syntaxHtml(tp, false) + tablesHtml() + '</div>';
   h += '<div class="card tcard' + (ui.solved ? ' solved' : '') + '">' +
     '<div class="small muted">' + modeNote(t) + '</div>' +
     '<div class="tq">' + esc(t.q) + '</div>' + keysHtml() +
@@ -234,13 +274,17 @@ function topicHtml() {
   return h;
 }
 function modeNote(t) {
+  if (t.src) return '🎲 Тема скрыта — сами решите, какая команда нужна. ' + baseNote(t);
+  return baseNote(t);
+}
+function baseNote(t) {
   if (t.mode === 'state') return 'Изменение данных — проверяется, как выглядит таблица после вашего запроса.';
   if (t.mode === 'tests') return 'Создание таблицы — проверка попробует вставить правильные и неправильные строки.';
   return t.ordered ? 'Порядок строк важен.' : 'Порядок строк и колонок не важен.';
 }
 function hintsHtml() {
   var t = ui.task, h = '';
-  if (ui.hint >= 1) h += '<div class="th"><b>Подсказка 1.</b> ' + esc(t.hint) + esc(expectedInfo(t)) + '</div>';
+  if (ui.hint >= 1) h += '<div class="th"><b>Подсказка 1.</b> ' + (t.src ? 'Тема: «' + esc(topicById(t.src).title) + '». ' : '') + esc(t.hint) + esc(expectedInfo(t)) + '</div>';
   if (ui.hint >= 2) h += '<div class="th"><b>Подсказка 2. Скелет запроса:</b><pre>' + esc(skeleton(t.sql)) + '</pre></div>';
   if (ui.hint >= 3) h += '<div class="th"><b>Решение</b> (бывают и другие верные варианты). Наберите его сами, не копируя:<pre>' + esc(t.sql) + ';</pre></div>';
   return h;
@@ -357,7 +401,7 @@ var css = '.trow{display:flex;justify-content:space-between;align-items:center;g
   '.tkeys{display:flex;gap:5px;overflow-x:auto;padding-bottom:6px;margin-bottom:4px}' +
   '.tkeys button{flex:none;font:12px ui-monospace,Menlo,Consolas,monospace;padding:6px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text);cursor:pointer}' +
   '.tcard.solved{border-color:var(--ok)}' +
-  '.ttile.weak{border-left:4px solid #cf222e}.tweakcard{border-color:#cf222e}' +
+  '.tmix{border-color:var(--accent)}.ttile.weak{border-left:4px solid #cf222e}.tweakcard{border-color:#cf222e}' +
   '.tweak{padding:8px 10px;border-radius:8px;margin-bottom:10px;font-size:14px}.tweak.on{background:var(--warn-soft);border-left:4px solid #cf222e}.tweak.ok{background:var(--ok-soft);border-left:4px solid var(--ok)}' +
   '.tweak .small{margin-top:4px}.tdots{display:inline-flex;gap:3px;vertical-align:middle;margin-left:4px}.tdots i{width:9px;height:9px;border-radius:50%;display:inline-block}' +
   '.tdots i.g{background:#2da44e}.tdots i.y{background:#d4a72c}.tdots i.r{background:#cf222e}' +

@@ -391,7 +391,7 @@ function suggestTopic() {
       .map(function (u) { return u.slice(8); }).filter(function (id) { return weak.indexOf(id) >= 0; });
     if (own.length) return own[0];
   }
-  return weak[0] || Trainer.last() || 'select';
+  return weak[0] || 'mix'; // all gaps closed: practise everything mixed
 }
 function trainerCard() {
   var n = Trainer.today(), goal = Trainer.DAILY, id = suggestTopic(), weak = Trainer.weakIds().length;
