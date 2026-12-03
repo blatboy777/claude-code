@@ -316,7 +316,7 @@ var PLACES = { w: ['🏢', 'на работе'], h: ['🏠', 'дома, на Mac
 var SHORT = [
   'Перечитать конспект последнего урока (10 мин)',
   'Пройти мини-тест прошлого урока ещё раз — он открывается во вкладке «План» (5 мин)',
-  'Решить 2–3 задачи на sql-ex.ru или pgexercises (15 мин)'
+  'Тренажёр: 10 задач по теме с меткой 🔴 — кнопка «Решать» ниже на этой странице (15 мин)'
 ];
 var PASS = 0.7;
 var STAGE0_START = '2026-11-24';
@@ -356,14 +356,62 @@ var tab = 'today';
 var editDate = null;
 var openLesson = null;
 
+// ---------------- Trainer in the plan ----------------
+var TRAINER_API = {
+  getState: function () { return state; }, save: save, today: todayKey,
+  // the daily trainer norm counts as a study day
+  onSolved: function (n) { if (n >= Trainer.DAILY) markStudied(); }
+};
+Trainer.init(TRAINER_API);
+function trainerGoal(spec) { // spec: topic id or '*' (no red marks left)
+  if (spec === '*') return { met: Trainer.weakIds().length === 0, text: Trainer.weakIds().length ? 'осталось тем с меткой: ' + Trainer.weakIds().length : 'меток нет ✅' };
+  var st = Trainer.status(spec);
+  if (st.met) return { met: true, text: 'метка снята ✅' };
+  if (!st.weak) return { met: false, text: 'решено ' + st.done + ' из ' + st.need };
+  return { met: false, text: '🔴 ' + String(st.points).replace('.', ',') + ' из ' + st.need + ' баллов' };
+}
+// Lesson items linked to the trainer tick themselves once the goal is reached
+function syncTrainerTasks() {
+  var changed = false;
+  LESSONS.forEach(function (l) {
+    if (lessonState(l).done) return;
+    l.tasks.forEach(function (t, j) {
+      if (String(t[2]).indexOf('trainer:') !== 0) return;
+      var st = ensureLesson(l);
+      if (!st.tasks[j] && trainerGoal(t[2].slice(8)).met) { st.tasks[j] = todayKey(); changed = true; }
+    });
+  });
+  if (changed) save();
+}
+// Which topic to suggest today: a marked topic from the current lesson, then any marked topic, then the last one
+function suggestTopic() {
+  var ci = currentLesson(), weak = Trainer.weakIds();
+  for (var i = ci; i < LESSONS.length; i++) { // follow the lesson order: current lesson first, then the next ones
+    var own = LESSONS[i].tasks.map(function (t) { return String(t[2]); }).filter(function (u) { return u.indexOf('trainer:') === 0 && u !== 'trainer:*'; })
+      .map(function (u) { return u.slice(8); }).filter(function (id) { return weak.indexOf(id) >= 0; });
+    if (own.length) return own[0];
+  }
+  return weak[0] || Trainer.last() || 'select';
+}
+function trainerCard() {
+  var n = Trainer.today(), goal = Trainer.DAILY, id = suggestTopic(), weak = Trainer.weakIds().length;
+  return '<div class="card"><h2>🏋️ Разминка в тренажёре</h2>' +
+    '<p class="small">Каждый день ' + goal + ' задач, чтобы руки помнили синтаксис. ' + (weak ? 'Тем с меткой 🔴: ' + weak + '. ' : '') + 'Норма засчитывает день занятий.</p>' +
+    bar(Math.min(1, n / goal)) + '<p class="small muted">Сегодня решено: ' + n + ' из ' + goal + '</p>' +
+    (n >= goal ? '<div class="note ok">Норма на сегодня выполнена ✓</div>' : '') +
+    '<div class="btns"><button class="btn primary" data-act="tr-go" data-topic="' + id + '">Решать «' + esc(Trainer.title(id)) + '» →</button>' +
+    '<button class="btn" data-act="tr-go">Все темы</button></div></div>';
+}
+
 function render() {
+  syncTrainerTasks();
   var v = $('#view');
   if (tab === 'today') v.innerHTML = viewToday();
   else if (tab === 'plan') v.innerHTML = viewPlan();
   else if (tab === 'journal') v.innerHTML = viewJournal();
   else if (tab === 'tracker') v.innerHTML = viewTracker();
   else if (tab === 'review') v.innerHTML = viewReview();
-  else if (tab === 'trainer') Trainer.mount(v, { getState: function () { return state; }, save: save, today: todayKey });
+  else if (tab === 'trainer') Trainer.mount(v, TRAINER_API);
   else v.innerHTML = viewSettings();
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === tab); });
   renderSync();
@@ -418,6 +466,11 @@ function notesHtml(l) {
     return n[0] === 'code' ? '<pre>' + esc(n[1]) + '</pre>' : '<p>' + esc(n[1]) + '</p>';
   }).join('') + '</details>';
 }
+function trainerLink(spec) {
+  var g = trainerGoal(spec);
+  return '<span class="small muted" style="white-space:nowrap">' + esc(g.text) + '</span>' +
+    '<a class="go" href="#" data-act="tr-go"' + (spec === '*' ? '' : ' data-topic="' + spec + '"') + '>в тренажёр →</a>';
+}
 function lessonCard(i) {
   var l = LESSONS[i], st = lessonState(l), t = st.tasks || {}, c = lessonCounts(l);
   var h = '<div class="card"><div class="small muted">Урок ' + (i + 1) + ' из ' + LESSONS.length + ' · примерно ' + fmtMin(lessonMinutes(l)) +
@@ -430,7 +483,8 @@ function lessonCard(i) {
     h += '<div class="task' + (on ? ' done' : '') + '"><input type="checkbox" id="' + id + '" data-lt="' + i + ':' + j + '"' + (on ? ' checked' : '') + '>' +
       '<label for="' + id + '"><span title="' + p[1] + '">' + p[0] + '</span> ' + esc(task[1]) +
       (task[3] ? ' <small class="muted">· ' + task[3] + ' мин</small>' : '') + '</label>' +
-      (task[2] ? '<a class="go" href="' + esc(task[2]) + '" target="_blank" rel="noopener">открыть ↗</a>' : '') + '</div>';
+      (String(task[2]).indexOf('trainer:') === 0 ? trainerLink(task[2].slice(8)) :
+       task[2] ? '<a class="go" href="' + esc(task[2]) + '" target="_blank" rel="noopener">открыть ↗</a>' : '') + '</div>';
   });
   if (l.quiz.length) h += quizHtml(i);
   if (st.done) h += '<div class="note ok">Урок пройден ✓</div>';
@@ -493,7 +547,7 @@ function viewToday() {
     h += '<div class="card"><h2>Все уроки этапа 0 пройдены 🎉</h2><p>Напишите Claude «готов к тесту по SQL» и пришлите резервную копию из Настроек — по результатам он распишет уроки этапа 1.</p>' +
       (ai > 0 ? '<h3>' + esc(s.title) + '</h3>' + s.items.filter(function (it) { return !state.tasks[it.id]; }).slice(0, 3).map(taskRow).join('') : '') + '</div>';
   }
-  return h + summaryCard(k, log);
+  return h + trainerCard() + summaryCard(k, log);
 }
 
 function viewDay(k) {
@@ -686,6 +740,11 @@ view.addEventListener('click', function (e) {
   }
   if (t.getAttribute('data-toggle')) { $('#' + t.getAttribute('data-toggle')).classList.toggle('hidden'); return; }
   var act = t.getAttribute('data-act'), li = +t.getAttribute('data-l');
+  if (act === 'tr-go') {
+    e.preventDefault(); var tid = t.getAttribute('data-topic');
+    if (tid) Trainer.open(tid); else Trainer.home();
+    tab = 'trainer'; editDate = null; openLesson = null; render(); window.scrollTo(0, 0); return;
+  }
   if (act === 'back-today') { e.preventDefault(); editDate = null; render(); }
   else if (act === 'plan-back') { e.preventDefault(); openLesson = null; render(); }
   else if (act === 'quiz-check') {

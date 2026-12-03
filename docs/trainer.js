@@ -73,6 +73,7 @@ function finishTask(solved) {
     if (clean && ui.tries === 1) s.first++;
     if (clean) { s.streak++; if (s.streak > s.best) s.best = s.streak; } else s.streak = 0;
     var d = api.today(); st.days[d] = (st.days[d] || 0) + 1;
+    if (api.onSolved) api.onSolved(st.days[d]);
   } else s.streak = 0;
   st.last = ui.topic;
   api.save();
@@ -386,6 +387,20 @@ window.Trainer = {
     var mine = root;
     initDb().then(function () { if (root === mine) render(); }, function () { if (root === mine) render(); });
   },
+  // ---- used by the planner (lessons and the Today card) ----
+  DAILY: 10,
+  init: function (a) { api = a; },
+  open: function (id) { if (!topicById(id)) return; clearTimeout(ui.timer); if (ui.topic !== id) { ui.topic = id; ui.task = null; } ui.screen = 'topic'; },
+  home: function () { clearTimeout(ui.timer); ui.screen = 'list'; },
+  title: function (id) { var t = topicById(id); return t ? t.title : id; },
+  // goal of a lesson item: the topic has no red mark and at least 8 tasks are solved in it
+  status: function (id) {
+    var w = weakInfo(id), s = tpeek(id), pts = recSum(s);
+    return { weak: w.on, closed: !!w.closed, done: s.done, points: pts, need: CLOSE_AT, met: !w.on && s.done >= CLOSE_AT };
+  },
+  weakIds: function () { return TR.topics.filter(function (t) { return weakInfo(t.id).on; }).map(function (t) { return t.id; }); },
+  today: function () { return store().days[api.today()] || 0; },
+  last: function () { return store().last; },
   // for tests
   _skeleton: function (s) { return skeleton(s); }, _valid: valid, _ui: ui
 };
