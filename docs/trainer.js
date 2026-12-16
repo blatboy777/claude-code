@@ -293,10 +293,19 @@ function hintsHtml() {
   if (ui.hint >= 3) h += '<div class="th"><b>Решение</b> (бывают и другие верные варианты). Наберите его сами, не копируя:<pre>' + esc(t.sql) + ';</pre></div>';
   return h;
 }
+// Each table of the practice DB is shown with its real rows, so it can be read like a spreadsheet
+var tableCache = {};
+function tableData(name) {
+  if (!tableCache[name]) { try { tableCache[name] = E.tryRun({ mode: 'select' }, 'SELECT * FROM ' + name); } catch (e) { return '<div class="small muted">База ещё загружается…</div>'; } }
+  return tableCache[name];
+}
 function tablesHtml() {
-  return '<details class="tsyn"><summary>🗂 Таблицы учебной базы</summary><ul class="small">' + TR.tables.map(function (t) {
-    return '<li><code>' + t[0] + '</code> — ' + esc(t[1]) + ': ' + esc(t[2]) + '</li>';
-  }).join('') + '</ul><p class="small muted">Посмотреть данные: <code>SELECT * FROM таблица</code> и «▶ Выполнить».</p>' +
+  return '<details class="tsyn"><summary>🗂 Таблицы учебной базы</summary>' +
+    '<p class="small muted">Нажмите на таблицу, чтобы увидеть все её строки. <span class="tnull">NULL</span> — значение не заполнено.</p>' +
+    TR.tables.map(function (t) {
+      return '<details class="ttab"><summary><code>' + t[0] + '</code> — ' + esc(t[1]) + '</summary>' +
+        '<div class="small muted">' + esc(t[2]) + '</div><div class="tscroll">' + tableData(t[0]) + '</div></details>';
+    }).join('') +
     '<p class="small">Эта же база для PostgreSQL и DBeaver: <a href="shop-postgres.sql" download>скачать shop-postgres.sql</a>.</p></details>';
 }
 function syntaxHtml(tp, open) {
@@ -419,6 +428,7 @@ var css = '.trow{display:flex;justify-content:space-between;align-items:center;g
   '.tjump{display:flex;flex-wrap:wrap;gap:6px}.tjump a{font-size:13px;border:1px solid var(--line);border-radius:12px;padding:2px 10px;text-decoration:none;color:var(--accent-strong)}' +
   '.out{margin-top:8px;font-size:13px;overflow-x:auto}.out .err{color:#cf222e;background:var(--warn-soft);border-radius:6px;padding:8px 10px;white-space:pre-wrap}.out .okmsg{color:var(--ok)}' +
   'table.res{border-collapse:collapse;font-size:13px;margin-top:4px}table.res th,table.res td{border:1px solid var(--line);padding:3px 8px;text-align:left;white-space:nowrap}' +
+  '.ttab{margin:6px 0 6px 4px}.ttab summary{cursor:pointer}.tscroll{overflow-x:auto;max-width:100%}.tnull{color:var(--muted);font-style:italic}' +
   'table.res th{background:var(--bg)}table.res td.null{color:var(--muted);font-style:italic}';
 
 window.Trainer = {
